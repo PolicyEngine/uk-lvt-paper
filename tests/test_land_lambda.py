@@ -11,7 +11,12 @@ from hypothesis import HealthCheck, assume, given, settings
 from hypothesis import strategies as st
 
 from uk_lvt.land import lambda_raw as L
-from uk_lvt.land.geography import CORNWALL, ISLES_OF_SCILLY, MHCLG_TO_2023
+from uk_lvt.land.geography import (
+    CORNWALL,
+    ISLES_OF_SCILLY,
+    MHCLG_CODE_CROSSWALK,
+    check_universe,
+)
 
 # Ranges cover the data with margin: MHCLG values reach about 1.9e8 GBP/ha,
 # densities are 30-400 dph, UK HPI authority prices are about 1.1e5-1.5e6.
@@ -65,6 +70,14 @@ def test_missing_land_value_passes_through_as_nan_and_is_not_capped():
 def test_invalid_inputs_are_rejected(v, d, p, f):
     with pytest.raises(ValueError):
         L.lambda_from_inputs([v], [d], [p], f)
+
+
+@pytest.mark.parametrize("input_index", range(4))
+def test_infinite_inputs_are_rejected(input_index):
+    inputs = [1.0, 30.0, 1e5, 1.0]
+    inputs[input_index] = np.inf
+    with pytest.raises(ValueError, match="finite"):
+        L.lambda_from_inputs(*inputs)
 
 
 # --------------------------------------------------------------------------
@@ -275,8 +288,8 @@ def synthetic_universe(draw):
                      draw(st.floats(min_value=30, max_value=400)),
                      draw(st.floats(min_value=5e4, max_value=2e6)),
                      draw(st.integers(min_value=1, max_value=500_000))))
-    if draw(st.booleans()):  # an authority published by MHCLG under its pre-2023 code
-        old, new = next(iter(MHCLG_TO_2023.items()))
+    if draw(st.booleans()):  # an authority published by MHCLG under its superseded code
+        old, new = next(iter(MHCLG_CODE_CROSSWALK.items()))
         rows.append((new, old, True, True, 1e6, 40.0, 2e5, 1000))
     if draw(st.booleans()):  # Isles of Scilly with no MHCLG or HPI row, donor present
         rows.append((CORNWALL, CORNWALL, True, True, 2e6, 30.0, 3e5, 5000))
@@ -303,7 +316,7 @@ def test_builder_keeps_every_authority_once_with_lambda_on_unit_interval(rows):
         s = out.set_index("la_code")
         assert s.loc[ISLES_OF_SCILLY, "method_flag"] == f"imputed_from_{CORNWALL}"
         assert s.loc[ISLES_OF_SCILLY, "lambda_raw"] == s.loc[CORNWALL, "lambda_raw"]
-    for old, new in MHCLG_TO_2023.items():
+    for old, new in MHCLG_CODE_CROSSWALK.items():
         assert old not in set(out["la_code"])
         if new in set(out["la_code"]):
             assert out.set_index("la_code").loc[new, "method_flag"] == "computed_code_crosswalk"
@@ -326,3 +339,9 @@ def test_builder_rejects_duplicate_or_unknown_codes():
         L.build_la_table(mh, hp2, ct, expected_n=None)
     with pytest.raises(ValueError, match="expected 296"):
         L.build_la_table(mh, hp, ct)
+
+
+@pytest.mark.parametrize("code", ["E07000", "E07000abc", "E070٠٠١٠١"])
+def test_universe_rejects_malformed_english_codes(code):
+    with pytest.raises(ValueError, match="malformed codes"):
+        check_universe(pd.Series([code]), expected_n=None)

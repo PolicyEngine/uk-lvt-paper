@@ -10,7 +10,7 @@
 # status:
 #   pinned       - downloaded once; `sha256` and `bytes` are of that copy.
 #   not_fetched  - URL (or landing page) known; no copy taken, so no hash yet.
-#   request      - no public file; the data has to be requested from the owner.
+#   request      - no public file identified.
 #
 # retrieved_utc: when the pinned copy was downloaded (file mtime, UTC).
 # remote_check: how the live URL was checked against the pinned copy on
@@ -40,7 +40,8 @@ sources:
     used_for: [plot land per new dwelling (sheets Residential and Residential (adj for floor))]
     notes: >
       295 English authorities (no Isles of Scilly). Barnsley and Sheffield are
-      published under pre-April-2023 codes E08000016 and E08000019.
+      published under superseded codes E08000016 and E08000019. The
+      boundary changed on 1 April 2025 (SI 2024/1328).
 
   - id: ukhpi_average_prices_2026_07
     title: UK House Price Index, average prices (July 2026 release)
@@ -58,11 +59,11 @@ sources:
     remote_check: HEAD content-length 7559925 matches; ETag equals the pinned copy's MD5 (0e0bc5881f36a0e775595b1a0a0cab5c)
     used_for: [stock price proxy per authority (prototype)]
     notes: >
-      295 English authorities on 2023 codes (no Isles of Scilly). The average
+      295 English authorities on current codes (no Isles of Scilly). The average
       price is a standardised, mix-adjusted value derived from a geometric
       mean, with a 3-month moving average below region level (About the UK
-      HPI); it is a proxy for, not a measure of, the arithmetic mean value of
-      the dwelling stock.
+      HPI). It serves as a proxy for the arithmetic mean value of the dwelling
+      stock.
 
   - id: ukhpi_average_prices_property_type_2026_07
     title: UK House Price Index, average prices by property type (July 2026 release)
@@ -213,19 +214,19 @@ sources:
     used_for: [level anchor (next step, D1.5); the published 2020 article value is the fallback]
 
   - id: ons_housing_affordability_2025
-    title: Housing affordability in England and Wales, 2025 (median house prices for administrative geographies)
+    title: Median house prices for administrative geographies (England and Wales)
     publisher: Office for National Statistics
-    landing_page: https://www.ons.gov.uk/peoplepopulationandcommunity/housing/bulletins/housingaffordabilityinenglandandwales/2025
+    landing_page: https://www.ons.gov.uk/peoplepopulationandcommunity/housing/datasets/medianhousepricesforadministrativegeographies
     url: null
     filename: null
-    edition: released 2026-03-26
-    period: year to September 2025
+    edition: year ending September 2025
+    period: year ending September 2025
     licence: OGL-UK-3.0
     status: not_fetched
     retrieved_utc: null
     bytes: null
     sha256: null
-    remote_check: landing page HEAD 200 on 2026-10-06; dataset file URL not yet identified
+    remote_check: edition listed on the ONS dataset page; file not fetched
     used_for: [median-price bridge for the stock price (next step)]
 
   - id: mhclg_council_tax_levels_2026_27_tables_1_9

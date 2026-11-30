@@ -47,7 +47,7 @@ from .derive import CTSOP_FILE, HPI_FILE, MHCLG_FILE
 from .geography import (
     ENGLAND_CODE,
     IMPUTATION_DONORS,
-    MHCLG_TO_2023,
+    MHCLG_CODE_CROSSWALK,
     N_ENGLISH_AUTHORITIES,
     check_universe,
     crosswalk_mhclg,
@@ -100,24 +100,24 @@ SUMMARY_FILE = "la_lambda_raw_summary.csv"
 # --------------------------------------------------------------------------
 
 def plot_land_per_dwelling(land_value_per_ha, dwellings_per_ha, density_factor=1.0):
-    """V / (f * d). NaN in V passes through; d and f must be positive."""
+    """V / (f * d) for finite inputs. NaN in V passes through."""
     v = np.asarray(land_value_per_ha, dtype=float)
     d = np.asarray(dwellings_per_ha, dtype=float)
     f = np.asarray(density_factor, dtype=float)
-    if np.any(~(d > 0)):
-        raise ValueError("dwellings per hectare must be positive")
-    if np.any(~(f > 0)):
-        raise ValueError("density factor must be positive")
-    if np.any(v[~np.isnan(v)] < 0):
-        raise ValueError("land value per hectare must be non-negative")
+    if np.any(~np.isfinite(d) | (d <= 0)):
+        raise ValueError("dwellings per hectare must be finite and positive")
+    if np.any(~np.isfinite(f) | (f <= 0)):
+        raise ValueError("density factor must be finite and positive")
+    if np.any(np.isinf(v) | (v < 0)):
+        raise ValueError("land value per hectare must be finite and non-negative or NaN")
     return v / (f * d)
 
 
 def raw_ratio(plot_land, stock_price):
     """Plot land per dwelling over stock price (unbounded)."""
     p = np.asarray(stock_price, dtype=float)
-    if np.any(~(p > 0)):
-        raise ValueError("stock price must be positive")
+    if np.any(~np.isfinite(p) | (p <= 0)):
+        raise ValueError("stock price must be finite and positive")
     return np.asarray(plot_land, dtype=float) / p
 
 
@@ -269,7 +269,7 @@ def build_la_table(mhclg: pd.DataFrame, hpi: pd.DataFrame, ctsop: pd.DataFrame,
 
     # Donor imputation (Isles of Scilly takes Cornwall's inputs and results).
     out["method_flag"] = np.where(
-        out["mhclg_code"].isin(list(MHCLG_TO_2023)), "computed_code_crosswalk", "computed"
+        out["mhclg_code"].isin(list(MHCLG_CODE_CROSSWALK)), "computed_code_crosswalk", "computed"
     )
     copy_cols = ["stock_price", "density_central_dph", "land_value_central_gbp_per_ha",
                  "plot_land_per_dwelling_gbp"] + [f"lambda_raw_{v}" for v in VARIANT_NAMES]
@@ -327,10 +327,11 @@ def summarise(la: pd.DataFrame) -> pd.DataFrame:
         groups.append((code, name, g))
     records = []
     for code, name, g in groups:
+        capped = g["capped_variants"].fillna("").str.split(";")
         for variant in VARIANT_NAMES:
             col = variant_column(variant)
             vals = g[col].to_numpy(dtype=float)
-            n_capped = int(g["capped_variants"].fillna("").str.split(";").map(lambda xs: variant in xs).sum())
+            n_capped = sum(variant in names for names in capped)
             for weighting in WEIGHTINGS:
                 records.append({
                     "geography_code": code,

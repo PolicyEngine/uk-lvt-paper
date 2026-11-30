@@ -32,6 +32,7 @@ The table holds the UK HPI standard average price (`Average_Price`) of each
 English local authority for October 2023 (`date` 2023-10-01), from the July
 2026 data release (published 16 September 2026, downloaded 6 October 2026).
 It is not an average of October 2023 sales: the UK HPI takes the geometric
-mean price in January 2015 and moves it back and forward with the index, and
+mean price in January 2023 and moves it back and forward with the index, and
 below region level it publishes a 3-month moving average (here August,
 September and October 2023).
+[About the UK House Price Index](https://www.gov.uk/government/publications/about-the-uk-house-price-index/about-the-uk-house-price-index)

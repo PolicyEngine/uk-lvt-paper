@@ -31,9 +31,9 @@ import shutil
 import sys
 import tempfile
 import urllib.request
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Callable, Iterable
 
 from . import MANIFEST_PATH, REPO_ROOT
 from .manifest import Source, load_manifest
@@ -82,18 +82,6 @@ def default_cache_dir(manifest_top: dict | None = None) -> Path:
     return REPO_ROOT / rel
 
 
-def _atomic_copy(src: Path, dest: Path) -> None:
-    dest.parent.mkdir(parents=True, exist_ok=True)
-    fd, tmp = tempfile.mkstemp(dir=dest.parent, prefix=dest.name, suffix=".part")
-    os.close(fd)
-    try:
-        shutil.copyfile(src, tmp)
-        os.replace(tmp, dest)
-    finally:
-        if os.path.exists(tmp):
-            os.unlink(tmp)
-
-
 def find_seed(src: Source, seed_dirs: Iterable[Path]) -> Path | None:
     """Return a file under ``seed_dirs`` whose sha256 equals the pinned hash.
 
@@ -107,9 +95,9 @@ def find_seed(src: Source, seed_dirs: Iterable[Path]) -> Path | None:
         if not d.is_dir():
             continue
         for cand in sorted(d.iterdir()):
-            if cand.is_file() and cand.stat().st_size == src.bytes:
-                if sha256_file(cand) == src.sha256:
-                    return cand
+            if (cand.is_file() and cand.stat().st_size == src.bytes
+                    and sha256_file(cand) == src.sha256):
+                return cand
     return None
 
 
@@ -162,30 +150,31 @@ def fetch_source(
         return FetchResult(src.id, "cached", target, digest)
 
     seed = find_seed(src, seed_dirs)
-    if seed is not None:
-        _atomic_copy(seed, target)
-        return FetchResult(src.id, "seeded", target, src.sha256, f"from {seed}")
-
-    if offline:
+    if seed is None and offline:
         raise MissingInput(f"{src.id}: {target} is missing and --offline was given")
 
+    action = "downloaded" if seed is None else "seeded"
+    location = src.url if seed is None else seed
+    origin = "download" if seed is None else "seed copy"
     cache_dir.mkdir(parents=True, exist_ok=True)
     fd, tmp = tempfile.mkstemp(dir=cache_dir, prefix=src.filename, suffix=".part")
     os.close(fd)
     try:
-        downloader(src.url, Path(tmp))
+        if seed is None:
+            downloader(src.url, Path(tmp))
+        else:
+            shutil.copyfile(seed, tmp)
         digest = sha256_file(tmp)
         if digest != src.sha256:
             raise HashMismatch(
-                f"{src.id}: download from {src.url} has sha256 {digest}, manifest says "
-                f"{src.sha256}. The publisher may have replaced the file; the download "
-                "was discarded."
+                f"{src.id}: {origin} from {location} has sha256 {digest}, manifest says "
+                f"{src.sha256}. The staged file was discarded."
             )
         os.replace(tmp, target)
     finally:
         if os.path.exists(tmp):
             os.unlink(tmp)
-    return FetchResult(src.id, "downloaded", target, src.sha256, f"from {src.url}")
+    return FetchResult(src.id, action, target, digest, f"from {location}")
 
 
 def cached_path(source_id: str, cache_dir: Path | None = None, manifest_path: Path = MANIFEST_PATH) -> Path:

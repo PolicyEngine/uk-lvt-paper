@@ -19,7 +19,7 @@ from uk_lvt.land.geography import (
     CORNWALL,
     ENGLAND_CODE,
     ISLES_OF_SCILLY,
-    MHCLG_TO_2023,
+    MHCLG_CODE_CROSSWALK,
     N_ENGLISH_AUTHORITIES,
 )
 from uk_lvt.land.manifest import load_manifest
@@ -68,13 +68,13 @@ def test_all_296_authorities_present_exactly_once(la, ctsop):
     assert la["la_code"].str[:3].value_counts().to_dict() == {"E07": 164, "E06": 63, "E08": 36, "E09": 33}
 
 
-def test_pre_2023_codes_are_crosswalked(la):
-    assert not set(MHCLG_TO_2023) & set(la["la_code"])
+def test_superseded_codes_are_crosswalked(la):
+    assert not set(MHCLG_CODE_CROSSWALK) & set(la["la_code"])
     s = la.set_index("la_code")
-    for old, new in MHCLG_TO_2023.items():
+    for old, new in MHCLG_CODE_CROSSWALK.items():
         assert s.loc[new, "mhclg_code"] == old
         assert s.loc[new, "method_flag"] == "computed_code_crosswalk"
-    assert (la["method_flag"] == "computed_code_crosswalk").sum() == len(MHCLG_TO_2023)
+    assert (la["method_flag"] == "computed_code_crosswalk").sum() == len(MHCLG_CODE_CROSSWALK)
 
 
 def test_isles_of_scilly_takes_cornwall(la):
@@ -91,9 +91,9 @@ def test_inputs_cover_the_universe_as_documented(la, mhclg):
     hpi = pd.read_csv(DERIVED_DIR / HPI_FILE, dtype={"la_code": str})
     universe = set(la["la_code"])
     assert universe - set(hpi["la_code"]) == {ISLES_OF_SCILLY}
-    mhclg_2023 = {MHCLG_TO_2023.get(c, c) for c in mhclg["la_code_mhclg"]}
-    assert universe - mhclg_2023 == {ISLES_OF_SCILLY}
-    assert mhclg_2023 <= universe
+    current_mhclg_codes = {MHCLG_CODE_CROSSWALK.get(c, c) for c in mhclg["la_code_mhclg"]}
+    assert universe - current_mhclg_codes == {ISLES_OF_SCILLY}
+    assert current_mhclg_codes <= universe
 
 
 # --------------------------------------------------------------------------
@@ -243,6 +243,28 @@ def test_mhclg_densities_within_published_bounds(mhclg):
     d = mhclg[(mhclg["sheet"] == "floor_adjusted") & (mhclg["price_percentile"] == 50)].pivot_table(
         index="la_code_mhclg", columns="density_scenario", values="dwellings_per_ha")
     assert ((d["low"] <= d["medium"]) & (d["medium"] <= d["high"])).all()
+
+
+def test_derive_preserves_previous_tables_when_a_later_input_is_missing(tmp_path, monkeypatch):
+    from uk_lvt.land import derive
+    from uk_lvt.land.fetch import MissingInput
+
+    def cached_path(source_id, cache_dir):
+        if source_id != derive.MHCLG_SOURCE:
+            raise MissingInput(source_id)
+        return tmp_path / "synthetic.xlsx"
+
+    previous = {MHCLG_FILE: "old table\n", DERIVED_MANIFEST_PATH.name: "old manifest\n"}
+    for name, contents in previous.items():
+        (tmp_path / name).write_text(contents)
+    monkeypatch.setattr(derive, "cached_path", cached_path)
+    monkeypatch.setattr(
+        derive, "parse_mhclg_residential", lambda path: pd.DataFrame({"example": [1]})
+    )
+
+    with pytest.raises(MissingInput, match=derive.HPI_SOURCE):
+        derive.build_all(out_dir=tmp_path)
+    assert {p.name: p.read_text() for p in tmp_path.iterdir()} == previous
 
 
 def test_derived_tables_rebuild_from_cached_raw_files(tmp_path):

@@ -17,7 +17,7 @@ Outputs
     per authority x sheet (``floor_adjusted`` = "Residential (adj for floor)",
     ``unadjusted`` = "Residential") x density scenario x price percentile.
     ``land_value_gbp_per_ha`` is empty where MHCLG reports "-" (a negative
-    residual value is not published). Codes are as published (pre-2023 codes
+    residual value is not published). Codes are as published (superseded codes
     for Barnsley and Sheffield).
 ``ukhpi_la_average_price.csv``
     UK HPI average price for the English authorities at the dates in
@@ -34,6 +34,7 @@ import argparse
 import json
 import re
 from pathlib import Path
+from tempfile import TemporaryDirectory
 
 import pandas as pd
 
@@ -218,20 +219,25 @@ def build_all(cache_dir: Path | None = None, out_dir: Path = DERIVED_DIR) -> dic
         "generated_by": "python -m uk_lvt.land.derive",
         "files": {},
     }
-    for fname, sid, parser, desc in jobs:
-        raw_path = cached_path(sid, cache_dir)
-        frame = parser(raw_path)
-        out_path = Path(out_dir) / fname
-        _write_csv(frame, out_path)
-        manifest["files"][fname] = {
-            "description": desc,
-            "sha256": sha256_file(out_path),
-            "rows": int(len(frame)),
-            "columns": list(frame.columns),
-            "sources": [{"id": sid, "sha256": sources[sid].sha256}],
-        }
-    manifest_path = Path(out_dir) / DERIVED_MANIFEST_PATH.name
-    manifest_path.write_text(json.dumps(manifest, indent=2) + "\n")
+    out_dir = Path(out_dir)
+    out_dir.mkdir(parents=True, exist_ok=True)
+    with TemporaryDirectory(dir=out_dir) as tmp:
+        stage = Path(tmp)
+        for fname, sid, parser, desc in jobs:
+            frame = parser(cached_path(sid, cache_dir))
+            out_path = stage / fname
+            _write_csv(frame, out_path)
+            manifest["files"][fname] = {
+                "description": desc,
+                "sha256": sha256_file(out_path),
+                "rows": len(frame),
+                "columns": list(frame.columns),
+                "sources": [{"id": sid, "sha256": sources[sid].sha256}],
+            }
+        manifest_name = DERIVED_MANIFEST_PATH.name
+        (stage / manifest_name).write_text(json.dumps(manifest, indent=2) + "\n")
+        for name in (*manifest["files"], manifest_name):
+            (stage / name).replace(out_dir / name)
     return manifest
 
 

@@ -151,6 +151,23 @@ def test_seed_reused_only_by_hash(tmp_path):
     assert (cache / "x.csv").read_bytes() == PAYLOAD
 
 
+def test_changed_seed_is_rejected_before_caching(tmp_path, monkeypatch):
+    seed = tmp_path / "seed.csv"
+    seed.write_bytes(PAYLOAD)
+    cache = tmp_path / "cache"
+    find_seed = F.find_seed
+
+    def replace_after_match(source, seed_dirs):
+        match = find_seed(source, seed_dirs)
+        seed.write_bytes(b"col\n2\n")
+        return match
+
+    monkeypatch.setattr(F, "find_seed", replace_after_match)
+    with pytest.raises(F.HashMismatch, match="seed"):
+        F.fetch_source(_source(), cache, seed_dirs=[tmp_path], offline=True)
+    assert not list(cache.iterdir())
+
+
 def test_offline_without_cache_or_seed_raises(tmp_path):
     seed = tmp_path / "seed"
     seed.mkdir()

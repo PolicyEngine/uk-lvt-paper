@@ -12,7 +12,7 @@ Code: `uk_lvt/land/`. Outputs:
 - `results/land/la_lambda_raw_summary.csv`: England and regional aggregates of
   every variant under three weightings.
 
-Rebuild from the committed tables (no downloads):
+From a source checkout, rebuild from the committed tables without downloads.
 
 ```bash
 uv run --extra dev python -m uk_lvt.land.lambda_raw          # rewrites results/land/ and the tables below
@@ -81,24 +81,23 @@ The nature and dates of the data are given in step 3 and in
 ### 1. Authorities and codes
 
 - **Universe.** The 296 English authorities in CTSOP1.0 (ONS codes E06: 63,
-  E07: 164, E08: 36, E09: 33). These are referred to as 2023 codes: the latest
-  new billing authorities in the CTSOP notes date from 1 April 2023, and the
-  295 English authorities in UK HPI carry the same codes. Each authority's
+  E07: 164, E08: 36, E09: 33). UK HPI uses the same codes. Each authority's
   region is the CTSOP1.0 region row it sits under.
-- **MHCLG code crosswalk.** MHCLG publishes 295 authorities. Barnsley and
-  Sheffield appear under their pre-April-2023 codes and are mapped
-  E08000016 → E08000038 and E08000019 → E08000039 (`geography.MHCLG_TO_2023`).
-  Their values are used unchanged (assumption A1). They carry
-  `method_flag = computed_code_crosswalk`.
+- **MHCLG code crosswalk.** MHCLG publishes 295 authorities. It uses the
+  superseded Barnsley and Sheffield codes, which we map from E08000016 to
+  E08000038 and from E08000019 to E08000039. The codes changed after the
+  Oughtibridge Mill development area transferred from Barnsley to Sheffield on
+  1 April 2025. We reuse MHCLG's pre-transfer values as proxies for the new
+  boundaries (assumption A1) and flag those rows as
+  `computed_code_crosswalk`.
+  [Boundary Change Order 2024](https://www.legislation.gov.uk/uksi/2024/1328/made)
 - **Isles of Scilly (E06000053).** Neither MHCLG nor UK HPI publishes it. It
   keeps its own row and takes Cornwall's (E06000052) MHCLG values, stock price
   and therefore every λ, with `method_flag = imputed_from_E06000052`
-  (assumption A2). It has 1,170 properties in CTSOP1.0. It is kept as its own
-  row rather than merged into Cornwall so that every later step can join on
-  2023 codes.
-- All three inputs are already on 2023 codes, so the mapping of pre-2023
-  districts onto the 2023 unitaries is not needed in this step. It is needed in
-  D1.7, where data keyed on 2021 codes is joined.
+  (assumption A2). It has 1,170 properties in CTSOP1.0. Later steps can join
+  on its own code.
+- The crosswalk covers the two code differences among these inputs. D1.7
+  will need a separate mapping for datasets keyed on 2021 districts.
 
 ### 2. MHCLG plot land per new dwelling
 
@@ -127,16 +126,14 @@ type) is **not built** in this prototype; the complete Price Paid file is about
 at 2023-10-01, from the July 2026 release (so it includes any revisions up to
 that release). Assumption A3.
 
-What that number is, from *About the UK House Price Index* (GOV.UK, updated
-23 July 2026): the standard average price is the geometric mean price in
-January 2015, carried backwards and forwards by a hedonic, mix-adjusted index;
-below region level it is a 3-month moving average (the October 2023 figure
-averages the August, September and October estimates). It is therefore a
-standardised transaction price, not the arithmetic mean value of the stock.
-For any fixed set of prices a geometric mean cannot exceed the arithmetic mean,
-so if the index's standard mix matched the stock, this proxy would understate
-the stock price and overstate λ. The size of that effect, and of the mix
-difference, is not measured here.
+UK HPI estimates a standardised price by moving a geometric mean from the
+January 2023 reference period with a hedonic, mix-adjusted index. Below region
+level the estimates use a trailing three-month average, so the October 2023
+figure averages the August, September and October estimates. The effects of
+the reference mix, index movements and smoothing on the gap to the arithmetic
+mean value of the dwelling stock are unmeasured.
+[About the UK House Price Index](https://www.gov.uk/government/publications/about-the-uk-house-price-index/about-the-uk-house-price-index)
+[July 2026 release](https://www.gov.uk/government/news/uk-house-price-index-for-july-2026)
 
 ### 4. Raw λ
 
@@ -160,7 +157,7 @@ answer different questions:
   (80% net developable area), so land per home and λ are 25% higher:
   `f = 0.8`, `gross_net_upper`. The guidance states the 80% for sites outside
   London only, so under that reading London's λ would not change;
-  `gross_net_upper` applies the 25% to the 33 London boroughs too and is the
+  `gross_net_upper` applies the 25% to the 33 London authorities too and is the
   mechanical upper bound there. `gross_net_lower` (`f = 4/3`, λ × 0.75) is
   the mirror-image lower bound; no mechanism for it is identified in the
   guidance. The basis question is open (see below).
@@ -191,19 +188,22 @@ different numbers, as are density −25% (λ × 4/3) and the gross/net upper bou
 
 ### 6. Aggregation
 
-Two weightings, both computed for England and each region, for every variant:
+Three means are computed for England and each region for every variant. Each
+uses only authorities with a reported λ for that variant.
 
-- **Dwelling-weighted** (the work plan's definition): `Σ nᵢ λᵢ / Σ nᵢ`, with
-  `nᵢ` = all properties in CTSOP1.0 at 31 March 2026 (assumption A4).
-- **Value-weighted**: weights `nᵢ × Pᵢ`. This equals
-  `Σ nᵢ × plotᵢ / Σ nᵢ × Pᵢ`, total plot land over total stock value, which is
-  the same ratio form as a national land ÷ (land + structures) share. If the
-  ONS anchor in D1.5 is such a ratio, the value-weighted aggregate is the one
-  that matches it; the choice belongs to D1.5.
+- The **dwelling-weighted** mean is `Σ nᵢ λᵢ / Σ nᵢ`. Here `nᵢ` is the
+  published all-properties count in CTSOP1.0 at 31 March 2026 (assumption A4).
+  The counts are rounded to the nearest ten.
+  [CTSOP background information](https://www.gov.uk/government/statistics/council-tax-stock-of-properties-2026/background-information)
+- The **value-weighted** mean uses weights `nᵢ × Pᵢ`, where `Pᵢ` is the
+  reported stock price. Without capping or rounding, the mean equals
+  `Σ (nᵢ × plotᵢ) / Σ (nᵢ × Pᵢ)` over the same authorities. This has the form of
+  the proposed ONS land share anchor. D1.5 will settle the anchoring weights.
+- The **unweighted** mean gives each authority with a value equal weight.
 
-Both are convex combinations of the authority values (non-negative weights
-normalised to sum to 1), so each lies between the lowest and highest λ it
-averages. An unweighted mean is also reported.
+The summary's `dwellings` column gives the full area's property count.
+The means for the unadjusted variant exclude Cumberland, so their difference
+from the central means also reflects this change in coverage.
 
 Central case, raw (not anchored):
 
@@ -240,8 +240,8 @@ from `results/land/`; `tests/test_land_data.py` fails if they drift.
 ## Assumptions
 
 - **A1.** MHCLG's values for Barnsley (E08000016) and Sheffield (E08000019)
-  apply unchanged to E08000038 and E08000039. Whether the recoding came with a
-  boundary change, and how large, was not checked.
+  are carried over to E08000038 and E08000039. The effect of the 2025
+  boundary transfer on the local estimates is unmeasured.
 - **A2.** Isles of Scilly takes Cornwall's MHCLG values and UK HPI price.
 - **A3.** The UK HPI October 2023 average price stands in for the stock price
   (step 3).
@@ -273,7 +273,7 @@ from `results/land/`; `tests/test_land_data.py` fails if they drift.
   `gross_net_lower` are 1.25 × and 0.75 × central, whenever nothing is capped.
   The authority-table builder keeps each authority exactly once for generated
   inputs.
-- `tests/test_land_data.py`: all 296 authorities present exactly once, on 2023
+- `tests/test_land_data.py`: all 296 authorities present exactly once, on current
   codes, with the crosswalk and Scilly flags; on the real data, λ in the
   density variants equals λ recomputed with the published density times 0.75
   and 1.25; the results and the
@@ -297,16 +297,16 @@ from `results/land/`; `tests/test_land_data.py` fails if they drift.
    October 2023, reweighted to the VOA stock by band (CTSOP1.0) × type
    (CTSOP3.0); then bridges from that arithmetic stock mean to the UK HPI
    average (this prototype's proxy) and to the ONS median prices
-   (`ons_housing_affordability_2025`, whose file URL is not yet identified).
+   (`ons_housing_affordability_2025`, edition for the year ending September 2025).
 2. **Plot-to-stock sensitivity (rest of D1.4).** The stock is older, has
    different plot densities and carries no hope value. Inputs are pinned or
    listed (Live Table 126, CTSOP3.0 and 4.0, EPC D3); no adjustment is
    computed, and the central case for it is still to be chosen.
 3. **ONS anchor (D1.5).** Scale λ so the national aggregate equals all-sector
-   land under dwellings ÷ (that land + dwellings, AN.111); the latest series is
-   to be requested from ONS (`ons_land_under_dwellings_latest`), with ONS's
-   published 2020 estimate as the fallback. Separately check the implied
-   household land against the household sector (S.14) in the national balance
+   land under dwellings ÷ (that land + dwellings, AN.111). A public source
+   for the latest series has yet to be identified (`ons_land_under_dwellings_latest`).
+   The published 2020 estimate is the fallback in the work plan. Separately
+   check implied household land against the household sector (S.14) in the national balance
    sheet 2025 (`ons_nbs_2025`, pinned), and publish the bridge from total land
    to household land with general government land shown separately. The
    weighting question in step 6 is decided here.
@@ -323,14 +323,14 @@ from `results/land/`; `tests/test_land_data.py` fails if they drift.
 6. **Publication (D1.8).** The final dataset (code, name, dwellings, mean
    value, plot land, λ, method flag, reference comparisons) and a methods note
    covering the HPI, MHCLG-plot and Wealth and Assets Survey bridges.
-7. **Open question to MHCLG:** are the published densities per gross or per net
-   hectare? Until answered the gross/net-density bound (λ ±25%) stands
-   alongside the density ±25% sensitivity.
+7. **Density basis is unresolved.** The guidance leaves open whether published
+   densities are per gross or net hectare. The two mechanical gross/net
+   variants (λ ±25%) are reported alongside the density ±25% sensitivity.
 8. **Inputs not fetched yet:** UK HPI by property type and new/old files,
    Price Paid, Live Table 125, ONS affordability 2025, Welsh and Scottish
    council tax by band (both landing pages refused automated requests), the
-   ONS land-under-dwellings series and Progress and Property aggregates (both
-   by request).
+   ONS land-under-dwellings series and Progress and Property aggregates
+   (public files have yet to be identified).
 9. **Live re-download of pinned inputs.** The pinned copies were downloaded on
    6 October 2026 (UTC) and checked against the live URLs by HTTP HEAD only:
    the size matches for the seven whose server reports one, and for UK HPI
