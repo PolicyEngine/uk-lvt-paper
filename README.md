@@ -2,6 +2,8 @@
 
 **Replacing council tax with a 0.79% flat land value tax raises the same £58.5bn, leaves 67% of households better off (63–76% across incidence variants), and shifts the burden sharply up the wealth distribution. Simulated household by household in PolicyEngine UK.**
 
+> **As of July 2026.** These figures come from policyengine-uk 2.89.4 and the 2023-24 enhanced FRS at policyengine-uk-data 1.56.14 (see [Pins](#pins)). They don't include later changes to the model, such as policyengine-uk 3.6.8 (PolicyEngine/policyengine-uk#2688), which changes how household land is built.
+
 ```
 WAS property values → regional land shares → ONS benchmark →
 PolicyEngine microsimulation → revenue-neutral rate → distributional analysis
