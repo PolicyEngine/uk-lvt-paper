@@ -11,7 +11,7 @@ land value tax reform in the United Kingdom and applies it to a family of
 scenarios in which council tax is abolished and replaced by a flat annual tax
 on land value. Land values are imputed to every household in the Enhanced
 Family Resources Survey — combining survey property wealth, region-specific
-land shares derived from MHCLG land value estimates, and an allocation of
+land shares attributed to MHCLG land value estimates, and an allocation of
 corporate-sector land — and benchmarked against ONS National Balance Sheet
 aggregates. The scenarios span a grid of rates from 0.5 to 5 per cent,
 revenue recycling as a citizen's dividend, exempt bands of land value, and

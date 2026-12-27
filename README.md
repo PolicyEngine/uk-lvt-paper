@@ -3,6 +3,8 @@
 **Replacing council tax with a 0.79% flat land value tax raises the same £58.5bn, leaves 67% of households better off (63–76% across incidence variants), and shifts the burden sharply up the wealth distribution. Simulated household by household in PolicyEngine UK.**
 
 > **As of July 2026.** These figures come from policyengine-uk 2.89.4 and the 2023-24 enhanced FRS at policyengine-uk-data 1.56.14 (see [Pins](#pins)). They don't include later changes to the model, such as policyengine-uk 3.6.8 (PolicyEngine/policyengine-uk#2688), which changes how household land is built.
+>
+> The paper's text was revised in December 2026 without rerunning the model. It now records three known limitations: the regional land shares can't be reproduced from the formula given for them, the ONS household benchmark used here is above ONS's own household figure, and council tax reduction is subtracted without a floor at zero.
 
 ```
 WAS property values → regional land shares → ONS benchmark →
@@ -15,7 +17,7 @@ PolicyEngine microsimulation → revenue-neutral rate → distributional analysi
 
 Household land value = property wealth × regional land share + directly
 owned land, computed in policyengine-uk. Land shares (42% North East to 85%
-London) come from the MHCLG residual method; Scotland and Wales are
+London) are model parameters attributed to the MHCLG residual method; Scotland and Wales are
 interpolated from English regions. Corporate land (£2.06tn, the ONS National
 Balance Sheet aggregate held flat from 2024) is allocated to households in
 proportion to corporate wealth, so that component is pinned to its aggregate
@@ -205,6 +207,8 @@ it, or any household-level extract or intermediate file derived from it.
 
 ## References
 
-- Blog post: [How replacing council tax with a land value tax would affect UK households](https://progressandpoverty.substack.com/p/how-replacing-council-tax-with-a) (Progress and Poverty)
+- Blog post (June 2026, from an earlier build, so its figures differ from the paper's): [How replacing council tax with a flat land value tax would affect households in the UK](https://blog.landeconomics.org/p/how-replacing-council-tax-with-a) (Progress and Poverty)
+- Constituency results, in development: [uk-land-value-tax](https://github.com/PolicyEngine/uk-land-value-tax)
+- Working paper: [SSRN 7242479](https://ssrn.com/abstract=7242479)
 - ONS, UK National Balance Sheet estimates (land values)
 - [PolicyEngine UK](https://policyengine.org/uk)
