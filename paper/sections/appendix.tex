@@ -33,7 +33,7 @@ Decile & 0.5\% & 0.79\% & 1.0\% & 1.5\% & 2.0\% & 3.0\% & 5.0\% \\
 
 \subsection{Landless households}
 
-Households holding no land --- no residential property, directly owned land or corporate wealth --- make up 17.2 per cent of households. Because their LVT liability is zero at any rate, their outcome is invariant across the rate grid: an average gain of \pounds 885 per year (their abolished council tax bill), with 77.1 per cent winning. The others pay no land value tax, so abolition can leave them worse off only where modelled council tax reduction exceeds the bill. In the lowest wealth decile, where average land is \pounds 1, 10.7 per cent of households see no change and 9.9 per cent appear to lose at every rate. Those losses come from the missing floor described in Section~\ref{sec:methodology}, not from the reform. A floor at zero would raise the revenue to be replaced, and so the rate, and would remove these losers.
+Households holding no land --- no residential property, directly owned land or corporate wealth --- make up 17.2 per cent of households. Because their LVT liability is zero at any rate, their outcome is invariant across the rate grid: an average gain of \pounds 885 per year (their abolished council tax bill), with 77.1 per cent winning. The others pay no land value tax, so abolition can leave them worse off only where the recorded council tax reduction exceeds the bill. In the lowest wealth decile, where average land is \pounds 1, 10.7 per cent of households see no change and 9.9 per cent appear to lose at every rate. Those losses come from the missing floor described in Section~\ref{sec:methodology}, not from the reform. A floor at zero would raise the revenue to be replaced, and so the rate, and would remove these losers.
 
 \subsection{Worked single-household example}
 
@@ -103,7 +103,7 @@ Item & Value & Source / method \\
 \quad Household land & \pounds 5.38tn & Model output, equation~(\ref{eq:land}) \\
 \quad Corporate land & \pounds 2.06tn & ONS NBS aggregate, allocated by corporate wealth \\
 \quad Total base ($L$) & \pounds 7.44tn & 104.8\% of un-uprated ONS 2024 (\pounds 7.10tn) \\
-\quad Regional land shares ($\lambda_r$) & 0.42--0.85 & MHCLG residual method, equation~(\ref{eq:lambda}) \\
+\quad Regional land shares ($\lambda_r$) & 0.42--0.85 & Model parameters; not reproduced from equation~(\ref{eq:lambda}) \\
 \addlinespace
 \multicolumn{3}{@{}l}{\emph{Reform}} \\
 \quad Budget-neutral rate ($r^{*}$) & 0.79\% & $R_{\mathrm{CT}}/L$ \\
@@ -117,6 +117,6 @@ Item & Value & Source / method \\
 
 All results are generated from a single baseline simulation of PolicyEngine UK 2.89.4 on the pinned Enhanced FRS release \texttt{enhanced\_frs\_2023\_24@1.56.14}, together with the closed-form arithmetic validated in Section~\ref{sec:robustness}. The generating script (\texttt{uk\_lvt/pipeline\_direct.py}) re-runs the full model at three rates on every invocation and refuses to write results if the arithmetic and the model disagree by more than rounding error in single-precision numbers (eight units in the last place of the household's largest income, benefit or tax total) or 0.01 percentage points of poverty.
 
-The results date from July 2026. The text was revised in December 2026 to update official figures and policy developments and to record limitations found since; no result was recalculated. Later versions of PolicyEngine UK change how household land and council tax reduction are modelled, so rerunning the paper on a current version would give a different rate.
+The results date from July 2026. The text was revised in December 2026 to update official figures and policy developments and to record limitations found since; no result was recalculated. Later versions of PolicyEngine UK change how household land is modelled, so rerunning the paper on a current version would be expected to give a different rate.
 
 Three caveats on measurement and version sensitivity are worth recording. First, all poverty rates are shares of individuals (household poverty status weighted by household size, the HBAI convention) and the income Gini is person-weighted over equivalised HBAI net income. Second, poverty \emph{levels} move with the underlying benefit and uprating parameters across model and data releases; under the pinned releases the budget-neutral changes are $-0.23$ points BHC and $-0.69$ points AHC. Third, the wealth-decile results depend on how deciles are constructed in the presence of tied zero-wealth households; we construct equal-weight deciles directly rather than using the model's own decile variable.
